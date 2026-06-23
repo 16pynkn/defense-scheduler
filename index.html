@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>นัดวันกรรมการสอบเค้าโครงวิทยานิพนธ์</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sarabun', 'Noto Sans Thai', system-ui, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+  }
+  button { font-family: inherit; }
+  button:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+
+  .loading-wrap {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #0f766e;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #0f766e;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  header.app-header {
+    background: linear-gradient(135deg, #0c2d48 0%, #0f766e 100%);
+    padding: 28px 20px 32px;
+  }
+  .header-inner { max-width: 1000px; margin: 0 auto; }
+  .eyebrow { color: #a7f3d0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 6px; }
+  h1 { color: #fff; font-size: 26px; font-weight: 800; line-height: 1.3; }
+  .subtitle { color: #cbd5e1; font-size: 13.5px; margin-top: 8px; line-height: 1.6; max-width: 640px; }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.08);
+  }
+  .identity-card { padding: 16px; }
+  .identity-row { display: flex; align-items: center; gap: 10px; }
+  .identity-label { font-size: 11px; color: #94a3b8; font-weight: 600; margin-bottom: 2px; }
+  .identity-select {
+    background: none; border: none; padding: 0;
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; color: #94a3b8;
+  }
+  .prof-options { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; display: none; }
+  .prof-options.open { display: flex; }
+  .prof-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid #e2e8f0; background: #fff;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    text-align: left; color: #1e293b; width: 100%;
+  }
+  .prof-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .check-icon { margin-left: auto; }
+
+  .banner { border-radius: 10px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5; display: none; }
+  .banner.show { display: block; }
+  .banner.error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .banner.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+
+  .export-row { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+  .export-button {
+    background: #fff; border: 1.5px solid #0f766e; color: #0f766e;
+    font-weight: 700; font-size: 12.5px; padding: 8px 14px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .sync-badge { font-size: 11.5px; color: #92400e; font-weight: 600; display: none; }
+  .sync-badge.show { display: inline; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 4px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #475569; font-weight: 600; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+  .calendar-card { overflow: hidden; }
+  .grid-scroll { overflow-x: auto; }
+  .grid-row { display: flex; }
+  .corner-cell { width: 76px; flex-shrink: 0; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; }
+  .date-header-cell {
+    width: 96px; flex-shrink: 0; text-align: center; padding: 8px 4px;
+    border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9;
+  }
+  .date-dow { font-size: 11px; font-weight: 600; color: #64748b; }
+  .date-dow.weekend { color: #c2410c; }
+  .date-num { font-size: 15px; font-weight: 700; color: #1e293b; }
+  .slot-label-cell {
+    width: 76px; flex-shrink: 0; padding: 10px 8px;
+    border-right: 1px solid #e2e8f0; border-bottom: 1px solid #f1f5f9;
+    display: flex; flex-direction: column; justify-content: center;
+    background: #fafbfc;
+  }
+  .slot-label-title { font-weight: 700; font-size: 13px; color: #1e293b; }
+  .slot-label-time { font-size: 11px; color: #94a3b8; }
+  .cell {
+    width: 96px; flex-shrink: 0; min-height: 72px;
+    border: none; border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 8px 4px; position: relative;
+    background: #fff; cursor: pointer; transition: background 0.15s ease;
+  }
+  .cell.matched { background: #ecfdf5; }
+  .cell:disabled, .cell.disabled { cursor: not-allowed; opacity: 0.6; }
+  .match-badge {
+    position: absolute; top: 4px; font-size: 9px; font-weight: 800; color: #0f766e;
+    display: flex; align-items: center; gap: 2px; background: #d1fae5;
+    border-radius: 999px; padding: 1px 6px;
+  }
+  .dots-row { display: flex; gap: 4px; margin-top: 14px; }
+  .mini-dot { width: 7px; height: 7px; border-radius: 50%; background: #e2e8f0; transition: transform 0.15s ease; }
+  .self-indicator {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    border: 1.5px solid #e2e8f0; color: #475569; margin-top: 2px; display: none;
+  }
+  .self-indicator.shown { display: inline-block; }
+
+  .results-card { padding: 18px; }
+  .results-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .results-title { font-size: 15px; font-weight: 800; color: #1e293b; }
+  .empty-text { font-size: 13.5px; color: #94a3b8; }
+  .matched-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .matched-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #ecfdf5; border-radius: 10px; padding: 10px 14px; border: 1px solid #a7f3d0;
+  }
+  .matched-date { font-weight: 700; font-size: 13.5px; color: #065f46; }
+  .matched-slot { font-size: 13px; color: #0f766e; font-weight: 600; }
+
+  .app-footer { text-align: center; font-size: 11.5px; color: #94a3b8; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading-wrap">
+  <div class="spinner"></div>
+  <p style="margin-top:12px;">กำลังโหลดข้อมูล...</p>
+</div>
+
+<div id="app" style="display:none;">
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="eyebrow">ตารางสอบเค้าโครงวิทยานิพนธ์</div>
+      <h1>นัดวันกรรมการสอบ</h1>
+      <p class="subtitle">21–31 กรกฎาคม 2569 · กรรมการ 3 ท่าน · กรอกช่วงเวลาที่ท่านว่าง ระบบจะหาวันที่ตรงกันให้อัตโนมัติ</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card identity-card">
+      <div class="identity-row">
+        <span style="color:#0f766e;flex-shrink:0;">👥</span>
+        <div style="flex:1;min-width:0;">
+          <div class="identity-label">กำลังกรอกในฐานะ</div>
+          <button id="identitySelect" class="identity-select">
+            <span id="identityText">เลือกชื่ออาจารย์</span>
+            <span>▾</span>
+          </button>
+        </div>
+        <span id="savingSpinner" class="spinner" style="width:16px;height:16px;border-width:2px;display:none;"></span>
+      </div>
+      <div id="profOptions" class="prof-options"></div>
+    </section>
+
+    <div id="errorBanner" class="banner error"></div>
+    <div id="warnBanner" class="banner warn"></div>
+
+    <div class="export-row">
+      <button id="copyBtn" class="export-button">คัดลอกสรุปข้อมูล</button>
+      <span id="syncBadge" class="sync-badge">กำลังพยายามซิงค์ใหม่อัตโนมัติ...</span>
+    </div>
+
+    <div id="hintBanner" class="banner warn show">เลือกชื่อของท่านด้านบนก่อน เพื่อเริ่มกรอกช่วงเวลาที่ว่าง</div>
+
+    <div class="legend" id="legend"></div>
+
+    <section class="card calendar-card">
+      <div class="grid-scroll">
+        <div id="calendarGrid"></div>
+      </div>
+    </section>
+
+    <section class="card results-card">
+      <div class="results-header">
+        <span style="color:#0f766e;">📅</span>
+        <h2 class="results-title">ช่วงที่ทุกท่านว่างตรงกัน</h2>
+      </div>
+      <div id="matchedResults"></div>
+    </section>
+
+    <footer class="app-footer">ข้อมูลความว่างของอาจารย์ทั้ง 3 ท่านแสดงให้ทุกคนเห็นร่วมกัน · แตะที่ช่องเพื่อสลับสถานะว่าง/ไม่ว่าง</footer>
+  </main>
+</div>
+
+<!-- Firebase SDK (compat build — no bundler needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// ===== Firebase config =====
+const firebaseConfig = {
+  apiKey: "AIzaSyAkb4pSHTY6HRCEZZ-QFgXc3P44TxyHm-Q",
+  authDomain: "defense-scheduler-66c8d.firebaseapp.com",
+  projectId: "defense-scheduler-66c8d",
+  storageBucket: "defense-scheduler-66c8d.firebasestorage.app",
+  messagingSenderId: "945569688807",
+  appId: "1:945569688807:web:7edf0c6e41425b13058642",
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ===== App config =====
+const START_DATE = new Date(2026, 6, 21);
+const END_DATE = new Date(2026, 6, 31);
+const SLOTS = [
+  { id: "morning", label: "เช้า", time: "09:00–12:00" },
+  { id: "afternoon", label: "บ่าย", time: "13:00–16:00" },
+];
+const THAI_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const THAI_MONTHS_SHORT = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const PROFESSORS = [
+  { id: "prof1", name: "อ.ธนพงศ์", color: "#2563eb" },
+  { id: "prof2", name: "อ.เปรม", color: "#7c3aed" },
+  { id: "prof3", name: "อ.พิชญา", color: "#c2410c" },
+];
+
+function getDateRange(start, end) {
+  const dates = [];
+  const cur = new Date(start);
+  while (cur <= end) { dates.push(new Date(cur)); cur.setDate(cur.getDate() + 1); }
+  return dates;
+}
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function formatThaiDate(d) { return `${d.getDate()} ${THAI_MONTHS_SHORT[d.getMonth()]}`; }
+
+const dates = getDateRange(START_DATE, END_DATE);
+
+// ===== State =====
+let currentProf = localStorage.getItem("current-professor") || null;
+let availability = {}; // { profId: { "dKey|slotId": true } }
+let saving = false;
+let syncFailed = false;
+let unsubscribers = [];
+
+// ===== Firestore I/O =====
+async function loadAllAvailability() {
+  for (const p of PROFESSORS) {
+    try {
+      const doc = await db.collection("availability").doc(p.id).get();
+      availability[p.id] = doc.exists ? (doc.data().slots || {}) : {};
+    } catch (e) {
+      availability[p.id] = {};
+    }
+  }
+}
+
+function subscribeRealtime() {
+  PROFESSORS.forEach((p) => {
+    const unsub = db.collection("availability").doc(p.id).onSnapshot(
+      (doc) => {
+        availability[p.id] = doc.exists ? (doc.data().slots || {}) : {};
+        renderCalendar();
+        renderMatchedResults();
+      },
+      (err) => {
+        // Realtime listener failed — non-fatal, manual saves still work
+        console.warn("Realtime sync issue for", p.id, err);
+      }
+    );
+    unsubscribers.push(unsub);
+  });
+}
+
+async function saveProfData(profId, data, retriesLeft = 2) {
+  try {
+    await db.collection("availability").doc(profId).set({ slots: data, updatedAt: Date.now() });
+    syncFailed = false;
+    hideBanner("errorBanner");
+    hideBanner("warnBanner");
+    document.getElementById("syncBadge").classList.remove("show");
+    return true;
+  } catch (e) {
+    if (retriesLeft > 0) {
+      await new Promise((r) => setTimeout(r, 400));
+      return saveProfData(profId, data, retriesLeft - 1);
+    }
+    syncFailed = true;
+    showBanner("warnBanner", `บันทึกในเครื่องนี้แล้ว แต่ยังซิงค์กับอาจารย์ท่านอื่นไม่ได้ (${e.message || "เครือข่ายมีปัญหา"}) — ระบบจะลองใหม่อัตโนมัติ`);
+    document.getElementById("syncBadge").classList.add("show");
+    return false;
+  }
+}
+
+let retryInterval = null;
+function ensureRetryLoop() {
+  if (retryInterval) return;
+  retryInterval = setInterval(async () => {
+    if (!syncFailed || !currentProf) return;
+    await saveProfData(currentProf, availability[currentProf] || {});
+  }, 15000);
+}
+
+// ===== UI rendering =====
+function showBanner(id, text) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.add("show");
+}
+function hideBanner(id) {
+  document.getElementById(id).classList.remove("show");
+}
+
+function renderIdentity() {
+  const textEl = document.getElementById("identityText");
+  if (currentProf) {
+    const p = PROFESSORS.find((x) => x.id === currentProf);
+    textEl.textContent = p.name;
+    textEl.style.color = p.color;
+    document.getElementById("hintBanner").classList.remove("show");
+  } else {
+    textEl.textContent = "เลือกชื่ออาจารย์";
+    textEl.style.color = "#94a3b8";
+    document.getElementById("hintBanner").classList.add("show");
+  }
+}
+
+function renderProfOptions() {
+  const wrap = document.getElementById("profOptions");
+  wrap.innerHTML = "";
+  PROFESSORS.forEach((p) => {
+    const btn = document.createElement("button");
+    btn.className = "prof-option";
+    btn.style.borderColor = currentProf === p.id ? p.color : "#e2e8f0";
+    btn.style.background = currentProf === p.id ? `${p.color}10` : "#fff";
+    btn.innerHTML = `<span class="prof-dot" style="background:${p.color}"></span>${p.name}` +
+      (currentProf === p.id ? `<span class="check-icon" style="color:${p.color}">✓</span>` : "");
+    btn.onclick = () => chooseProfessor(p.id);
+    wrap.appendChild(btn);
+  });
+}
+
+function chooseProfessor(profId) {
+  currentProf = profId;
+  localStorage.setItem("current-professor", profId);
+  document.getElementById("profOptions").classList.remove("open");
+  renderIdentity();
+  renderProfOptions();
+  renderCalendar();
+}
+
+function renderLegend() {
+  const wrap = document.getElementById("legend");
+  wrap.innerHTML = PROFESSORS.map(
+    (p) => `<div class="legend-item"><span class="legend-dot" style="background:${p.color}"></span>${p.name}</div>`
+  ).join("");
+}
+
+function isAvailable(profId, dKey, slotId) {
+  return !!(availability[profId] && availability[profId][`${dKey}|${slotId}`]);
+}
+function countAvailable(dKey, slotId) {
+  return PROFESSORS.filter((p) => isAvailable(p.id, dKey, slotId)).length;
+}
+
+function renderCalendar() {
+  const grid = document.getElementById("calendarGrid");
+  grid.style.minWidth = `${dates.length * 96}px`;
+  let html = "";
+
+  // header row
+  html += `<div class="grid-row"><div class="corner-cell"></div>`;
+  dates.forEach((d) => {
+    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+    html += `<div class="date-header-cell" style="background:${isWeekend ? '#fdf4f0' : '#f8fafc'}">
+      <div class="date-dow ${isWeekend ? 'weekend' : ''}">${THAI_DOW[d.getDay()]}</div>
+      <div class="date-num">${formatThaiDate(d)}</div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // slot rows
+  SLOTS.forEach((slot) => {
+    html += `<div class="grid-row">
+      <div class="slot-label-cell">
+        <div class="slot-label-title">${slot.label}</div>
+        <div class="slot-label-time">${slot.time}</div>
+      </div>`;
+    dates.forEach((d) => {
+      const dKey = dateKey(d);
+      const cnt = countAvailable(dKey, slot.id);
+      const matched = cnt === 3;
+      const mine = currentProf && isAvailable(currentProf, dKey, slot.id);
+      const profColor = currentProf ? PROFESSORS.find((p) => p.id === currentProf).color : "#e2e8f0";
+
+      let dotsHtml = "";
+      PROFESSORS.forEach((p) => {
+        const on = isAvailable(p.id, dKey, slot.id);
+        dotsHtml += `<span class="mini-dot" style="background:${on ? p.color : '#e2e8f0'};transform:scale(${on ? 1 : 0.85})"></span>`;
+      });
+
+      html += `<button class="cell ${matched ? 'matched' : ''} ${!currentProf ? 'disabled' : ''}"
+        data-date="${dKey}" data-slot="${slot.id}"
+        ${!currentProf ? 'disabled' : ''}
+        aria-pressed="${mine}"
+        aria-label="${formatThaiDate(d)} ${slot.label} ${mine ? 'ว่าง' : 'ไม่ว่าง'}">
+        ${matched ? `<div class="match-badge">✓ ตรงกัน</div>` : ""}
+        <div class="dots-row">${dotsHtml}</div>
+        ${currentProf ? `<div class="self-indicator shown" style="border-color:${mine ? profColor : '#e2e8f0'};background:${mine ? profColor + '12' : 'transparent'}">${mine ? 'ว่าง' : '—'}</div>` : ""}
+      </button>`;
+    });
+    html += `</div>`;
+  });
+
+  grid.innerHTML = html;
+
+  grid.querySelectorAll(".cell").forEach((cell) => {
+    cell.addEventListener("click", () => {
+      if (!currentProf) return;
+      toggleSlot(cell.dataset.date, cell.dataset.slot);
+    });
+  });
+}
+
+function renderMatchedResults() {
+  const wrap = document.getElementById("matchedResults");
+  const matched = [];
+  dates.forEach((d) => {
+    SLOTS.forEach((s) => {
+      if (countAvailable(dateKey(d), s.id) === 3) matched.push({ date: d, slot: s });
+    });
+  });
+
+  if (matched.length === 0) {
+    wrap.innerHTML = `<p class="empty-text">ยังไม่มีช่วงเวลาที่ทั้ง 3 ท่านว่างตรงกัน — รอให้ทุกท่านกรอกข้อมูลให้ครบก่อน</p>`;
+    return;
+  }
+
+  wrap.innerHTML = `<ul class="matched-list">` + matched.map(({ date, slot }) => `
+    <li class="matched-item">
+      <span class="matched-date">${THAI_DOW[date.getDay()]} ${formatThaiDate(date)} 2569</span>
+      <span class="matched-slot">${slot.label} (${slot.time})</span>
+    </li>
+  `).join("") + `</ul>`;
+}
+
+async function toggleSlot(dKey, slotId) {
+  if (!currentProf) return;
+  const cellKey = `${dKey}|${slotId}`;
+  const profData = { ...(availability[currentProf] || {}) };
+  const wasOn = !!profData[cellKey];
+
+  const next = { ...profData };
+  if (wasOn) delete next[cellKey];
+  else next[cellKey] = true;
+
+  // optimistic local update
+  availability[currentProf] = next;
+  renderCalendar();
+  renderMatchedResults();
+
+  saving = true;
+  document.getElementById("savingSpinner").style.display = "inline-block";
+  await saveProfData(currentProf, next);
+  saving = false;
+  document.getElementById("savingSpinner").style.display = "none";
+  ensureRetryLoop();
+}
+
+function buildSummaryText() {
+  const lines = ["ตารางว่างกรรมการสอบเค้าโครงวิทยานิพนธ์ (21-31 ก.ค. 2569)", ""];
+  PROFESSORS.forEach((p) => {
+    const data = availability[p.id] || {};
+    const slots = Object.keys(data).filter((k) => data[k]);
+    lines.push(`${p.name}:`);
+    if (slots.length === 0) {
+      lines.push("  (ยังไม่ได้กรอก)");
+    } else {
+      slots.sort().forEach((k) => {
+        const [dKey, slotId] = k.split("|");
+        const slotLabel = SLOTS.find((s) => s.id === slotId)?.label || slotId;
+        lines.push(`  ${dKey} (${slotLabel})`);
+      });
+    }
+    lines.push("");
+  });
+  const matched = [];
+  dates.forEach((d) => {
+    SLOTS.forEach((s) => {
+      if (countAvailable(dateKey(d), s.id) === 3) matched.push({ date: d, slot: s });
+    });
+  });
+  if (matched.length > 0) {
+    lines.push("ช่วงที่ตรงกันทั้ง 3 ท่าน:");
+    matched.forEach(({ date, slot }) => {
+      lines.push(`  ${THAI_DOW[date.getDay()]} ${formatThaiDate(date)} 2569 (${slot.label} ${slot.time})`);
+    });
+  } else {
+    lines.push("ยังไม่มีช่วงที่ตรงกันทั้ง 3 ท่าน");
+  }
+  return lines.join("\n");
+}
+
+document.getElementById("identitySelect").addEventListener("click", () => {
+  document.getElementById("profOptions").classList.toggle("open");
+});
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const text = buildSummaryText();
+  const btn = document.getElementById("copyBtn");
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "คัดลอกแล้ว ✓";
+    setTimeout(() => (btn.textContent = "คัดลอกสรุปข้อมูล"), 2000);
+  } catch {
+    btn.textContent = "คัดลอกไม่สำเร็จ";
+    setTimeout(() => (btn.textContent = "คัดลอกสรุปข้อมูล"), 2000);
+  }
+});
+
+// ===== Init =====
+async function init() {
+  try {
+    await loadAllAvailability();
+  } catch (e) {
+    showBanner("errorBanner", "โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง");
+  }
+  renderIdentity();
+  renderProfOptions();
+  renderLegend();
+  renderCalendar();
+  renderMatchedResults();
+  subscribeRealtime();
+
+  document.getElementById("loading").style.display = "none";
+  document.getElementById("app").style.display = "block";
+}
+
+init();
+</script>
+</body>
+</html>
